@@ -890,6 +890,50 @@ describe('Router', function () {
             router.route('/([a-z]+:n[0-9]+)')
           }, /TypeError: Unexpected \( at/)
         })
+
+        it('should not treat escaped parenthesis as start of capture group', function (done) {
+          const router = new Router()
+          const route = router.route(/\/api\(v\d+\)\/(?<path>.*)/)
+          const server = createServer(router)
+
+          route.all(sendParams)
+
+          request(server)
+            .get('/api(v1)/foo')
+            .expect(200, { path: 'foo' }, done)
+        })
+
+        it('should recognise overlapping groups', function (done) {
+          const router = new Router()
+          const route = router.route(/\/api\((v(?<vouter>(?<ver>((\d+)))))\)\/((?<route>\w+)-((?<detail>(\w+))))/)
+          const server = createServer(router)
+
+          route.all(sendParams)
+
+          request(server)
+            .get('/api(v123)/foo-bar')
+            .expect(200, { 0: 'v123', vouter: '123', ver: '123', 1: '123', 2: '123', 3: 'foo-bar', route: 'foo', 4: 'bar', detail: 'bar', 5: 'bar' }, done)
+        })
+
+        it('should accept expressions with d flag', function (done) {
+          const router = new Router()
+          const route = router.route(/\/page_([0-9]+)/d)
+          const server = createServer(router)
+
+          route.all(sendParams)
+          series([
+            function (cb) {
+              request(server)
+                .get('/page_foo')
+                .expect(404, cb)
+            },
+            function (cb) {
+              request(server)
+                .get('/page_42')
+                .expect(200, { 0: '42' }, cb)
+            }
+          ], done)
+        })
       })
     })
   })
