@@ -902,6 +902,30 @@ describe('Router', function () {
             .get('/api(v1)/foo')
             .expect(200, { path: 'foo' }, done)
         })
+
+        it('should not treat even number of backslashes as escaping parenthesis starting a capture group', function (done) {
+          const router = new Router()
+          const route = router.route(/\/api\\\\(v\d+)\/(?<path>.*)/)
+          const server = createServer(router)
+
+          route.all(sendParams)
+
+          request(server)
+            .get('/api\\\\v1/foo')
+            .expect(200, { 0: 'v1', path: 'foo' }, done)
+        })
+
+        it('should not treat escaped parenthesis as start of capture group - odd number of backslashes', function (done) {
+          const router = new Router()
+          const route = router.route(/\/api\\\(v\d+\)\/(?<path>.*)/)
+          const server = createServer(router)
+
+          route.all(sendParams)
+
+          request(server)
+            .get('/api\\(v1)/foo')
+            .expect(200, { path: 'foo' }, done)
+        })
       })
     })
   })
