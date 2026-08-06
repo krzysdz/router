@@ -890,6 +890,18 @@ describe('Router', function () {
             router.route('/([a-z]+:n[0-9]+)')
           }, /TypeError: Unexpected \( at/)
         })
+
+        it('should not treat escaped parenthesis as start of capture group', function (done) {
+          const router = new Router()
+          const route = router.route(/\/api\(v\d+\)\/(?<path>.*)/)
+          const server = createServer(router)
+
+          route.all(sendParams)
+
+          request(server)
+            .get('/api(v1)/foo')
+            .expect(200, { path: 'foo' }, done)
+        })
       })
     })
   })
